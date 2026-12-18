@@ -1,0 +1,6 @@
+{
+  "name": "SQLite Auth App",
+  "description": "Simple login and registration web app using Node.js, Express, SQLite (better-sqlite3), and bcryptjs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

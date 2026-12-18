@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQLite Auth App — Login &amp; Register</title>
+  <meta name="description" content="Simple login and registration web app using Node.js, Express, SQLite, and bcryptjs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #f5f7fa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-focus: #0f172a;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-primary: #0f172a;
+      --accent-hover: #1e293b;
+      --accent-link: #1d4ed8;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #b91c1c;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --success-text: #15803d;
+      --info-bg: #eff6ff;
+      --info-border: #bfdbfe;
+      --info-text: #1e40af;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+      --radius-card: 12px;
+      --radius-control: 8px;
+      --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      width: 100%;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-link {
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border-bottom: 2px solid transparent;
+      transition: color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .nav-link:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-link.is-active {
+      color: var(--text-primary);
+      border-bottom-color: var(--text-primary);
+    }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px 48px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 32px;
+    }
+
+    .segmented-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-control);
+      margin-bottom: 24px;
+    }
+
+    .segmented-tab {
+      height: 40px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .segmented-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .segmented-tab.is-active {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .card-header {
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-wrap: balance;
+    }
+
+    .card-subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 20px;
+    }
+
+    .alert[hidden] {
+      display: none;
+    }
+
+    .alert-error {
+      background-color: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    .alert-success {
+      background-color: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .alert-info {
+      background-color: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: var(--info-text);
+    }
+
+    .alert-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .code-inline {
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background-color: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--info-border);
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-control);
+      background-color: var(--bg-surface);
+      font: inherit;
+      font-size: 15px;
+      color: var(--text-primary);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .field-input.has-toggle {
+      padding-right: 68px;
+    }
+
+    .field-input.otp-input {
+      height: 52px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.35em;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field-input::placeholder {
+      color: var(--text-muted);
+      letter-spacing: normal;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 400;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+    }
+
+    .field-input.is-invalid {
+      border-color: var(--error-text);
+    }
+
+    .toggle-password {
+      position: absolute;
+      right: 8px;
+      height: 32px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .toggle-password:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .field-hint {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 44px;
+      margin-top: 4px;
+      padding: 0 18px;
+      border: none;
+      border-radius: var(--radius-control);
+      background-color: var(--accent-primary);
+      color: #ffffff;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      height: 44px;
+      padding: 0 18px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-control);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .verify-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .switch-prompt {
+      margin: 22px 0 0;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 14px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .text-action {
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      font-weight: 600;
+      color: var(--accent-link);
+      cursor: pointer;
+    }
+
+    .text-action:hover {
+      text-decoration: underline;
+    }
+
+    .account-details {
+      margin: 20px 0 24px;
+      border-top: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 0;
+      font-size: 14px;
+    }
+
+    .detail-row + .detail-row {
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .detail-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .detail-value {
+      color: var(--text-primary);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .welcome-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .welcome-actions .btn-primary,
+    .welcome-actions .btn-danger-outline {
+      flex: 1;
+      margin-top: 0;
+    }
+
+    .btn-danger-outline {
+      height: 44px;
+      padding: 0 18px;
+      border: 1px solid var(--error-border);
+      border-radius: var(--radius-control);
+      background-color: var(--bg-surface);
+      color: var(--error-text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: var(--error-bg);
+      border-color: var(--error-text);
+    }
+
+    .btn-danger-outline:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      height: 44px;
+      padding: 0 18px;
+      border: none;
+      border-radius: var(--radius-control);
+      background-color: var(--error-text);
+      color: #ffffff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    .btn-danger:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .delete-confirm-box {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .delete-confirm-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--error-text);
+    }
+
+    .delete-confirm-text {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .delete-confirm-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .delete-confirm-actions > * {
+      flex: 1;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    .view-panel[hidden] {
+      display: none;
+    }
+
+    .loading-state {
+      text-align: center;
+      padding: 24px 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#login" class="brand" id="brand-link">SQLite Auth</a>
+        <nav class="topbar-nav" id="guest-nav" aria-label="Account navigation">
+          <button type="button" class="nav-link is-active" id="nav-login">Login</button>
+          <button type="button" class="nav-link" id="nav-register">Register</button>
+        </nav>
+        <div id="user-nav" hidden>
+          <button type="button" class="btn-secondary" id="header-logout-btn">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-area">
+      <section class="auth-card" aria-live="polite">
+        <div id="loading-view" class="loading-state">Checking session...</div>
+
+        <!-- Guest View (Login, Register & Email Verification) -->
+        <div id="guest-view" class="view-panel" hidden>
+          <div class="segmented-tabs" role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              role="tab"
+              id="tab-login"
+              class="segmented-tab is-active"
+              aria-selected="true"
+              aria-controls="login-panel"
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-register"
+              class="segmented-tab"
+              aria-selected="false"
+              aria-controls="register-panel"
+            >
+              Register
+            </button>
+          </div>
+
+          <!-- Shared Status Banners -->
+          <div id="alert-error" class="alert alert-error" role="alert" hidden>
+            <svg class="alert-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+            </svg>
+            <span id="alert-error-text"></span>
+          </div>
+
+          <div id="alert-success" class="alert alert-success" role="status" hidden>
+            <svg class="alert-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
+            </svg>
+            <span id="alert-success-text"></span>
+          </div>
+
+          <div id="alert-preview" class="alert alert-info" role="status" hidden>
+            <svg class="alert-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clip-rule="evenodd" />
+            </svg>
+            <span>
+              SMTP is not configured on this server. Verification code for testing:
+              <strong class="code-inline" id="preview-code-value"></strong>
+            </span>
+          </div>
+
+          <!-- Login Panel -->
+          <div id="login-panel" role="tabpanel" aria-labelledby="tab-login">
+            <div class="card-header">
+              <h1 class="card-title">Sign in to your account</h1>
+              <p class="card-subtitle">Enter your email and password to continue.</p>
+            </div>
+
+            <form id="login-form" class="form-stack" novalidate>
+              <div class="field">
+                <label class="field-label" for="login-email">Email</label>
+                <input
+                  class="field-input"
+                  type="email"
+                  id="login-email"
+                  name="email"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="login-password">Password</label>
+                <div class="input-wrap">
+                  <input
+                    class="field-input has-toggle"
+                    type="password"
+                    id="login-password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password"
+                    data-toggle-for="login-password"
+                    aria-label="Show password"
+                  >
+                    Show
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary" id="login-submit-btn">
+                Sign In
+              </button>
+            </form>
+
+            <p class="switch-prompt">
+              Don't have an account?
+              <button type="button" class="text-action" id="go-to-register">Create one</button>
+            </p>
+          </div>
+
+          <!-- Register Panel -->
+          <div id="register-panel" role="tabpanel" aria-labelledby="tab-register" hidden>
+            <!-- Step 1: Account Details -->
+            <div id="register-step-form">
+              <div class="card-header">
+                <h1 class="card-title">Create an account</h1>
+                <p class="card-subtitle">We will send a 6-digit verification code to your email.</p>
+              </div>
+
+              <form id="register-form" class="form-stack" novalidate>
+                <div class="field">
+                  <label class="field-label" for="register-name">Full Name</label>
+                  <input
+                    class="field-input"
+                    type="text"
+                    id="register-name"
+                    name="name"
+                    placeholder="Jane Doe"
+                    autocomplete="name"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="register-email">Email</label>
+                  <input
+                    class="field-input"
+                    type="email"
+                    id="register-email"
+                    name="email"
+                    placeholder="you@example.com"
+                    autocomplete="email"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="register-password">Password</label>
+                  <div class="input-wrap">
+                    <input
+                      class="field-input has-toggle"
+                      type="password"
+                      id="register-password"
+                      name="password"
+                      placeholder="At least 6 characters"
+                      autocomplete="new-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      class="toggle-password"
+                      data-toggle-for="register-password"
+                      aria-label="Show password"
+                    >
+                      Show
+                    </button>
+                  </div>
+                  <p class="field-hint">Passwords are hashed with bcryptjs before saving.</p>
+                </div>
+
+                <button type="submit" class="btn-primary" id="register-submit-btn">
+                  Send Verification Code
+                </button>
+              </form>
+
+              <p class="switch-prompt">
+                Already have an account?
+                <button type="button" class="text-action" id="go-to-login">Sign in</button>
+              </p>
+            </div>
+
+            <!-- Step 2: Verify 6-Digit Code -->
+            <div id="register-step-verify" hidden>
+              <div class="card-header">
+                <h1 class="card-title">Verify your email</h1>
+                <p class="card-subtitle">
+                  Enter the 6-digit code sent to <strong id="verify-email-label"></strong>.
+                </p>
+              </div>
+
+              <form id="verify-form" class="form-stack" novalidate>
+                <div class="field">
+                  <label class="field-label" for="verify-code-input">Verification Code</label>
+                  <input
+                    class="field-input otp-input"
+                    type="text"
+                    id="verify-code-input"
+                    name="code"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="6"
+                    placeholder="6-digit code"
+                    required
+                  />
+                  <p class="field-hint">The code expires in 10 minutes.</p>
+                </div>
+
+                <button type="submit" class="btn-primary" id="verify-submit-btn">
+                  Verify &amp; Create Account
+                </button>
+              </form>
+
+              <div class="verify-actions-row">
+                <button type="button" class="btn-secondary" id="resend-code-btn">
+                  Resend Code
+                </button>
+                <button type="button" class="text-action" id="change-email-btn">
+                  Use a different email
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authenticated Welcome View -->
+        <div id="welcome-view" class="view-panel" hidden>
+          <div class="card-header">
+            <h1 class="card-title">Welcome, <span id="welcome-name"></span></h1>
+            <p class="card-subtitle">You are signed in and your session is active.</p>
+          </div>
+
+          <div id="welcome-alert-error" class="alert alert-error" role="alert" hidden>
+            <svg class="alert-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+            </svg>
+            <span id="welcome-alert-error-text"></span>
+          </div>
+
+          <div class="account-details">
+            <div class="detail-row">
+              <span class="detail-label">Name</span>
+              <span class="detail-value" id="account-name"></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Email</span>
+              <span class="detail-value" id="account-email"></span>
+            </div>
+          </div>
+
+          <div class="welcome-actions">
+            <button type="button" class="btn-primary" id="logout-btn">Logout</button>
+            <button type="button" class="btn-danger-outline" id="open-delete-btn">Delete Account</button>
+          </div>
+
+          <div id="delete-confirm-box" class="delete-confirm-box" hidden>
+            <h2 class="delete-confirm-title">Delete your account?</h2>
+            <p class="delete-confirm-text">
+              This permanently removes your account from the database. Enter your password to confirm.
+            </p>
+            <form id="delete-account-form" class="form-stack" novalidate>
+              <div class="field">
+                <label class="field-label" for="delete-password">Current Password</label>
+                <div class="input-wrap">
+                  <input
+                    class="field-input has-toggle"
+                    type="password"
+                    id="delete-password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password"
+                    data-toggle-for="delete-password"
+                    aria-label="Show password"
+                  >
+                    Show
+                  </button>
+                </div>
+              </div>
+              <div class="delete-confirm-actions">
+                <button type="button" class="btn-secondary" id="cancel-delete-btn">Cancel</button>
+                <button type="submit" class="btn-danger" id="confirm-delete-btn">Confirm Delete</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TOKEN_STORAGE_KEY = 'sqlite_auth_token';
+
+    let pendingVerificationEmail = '';
+    let resendCooldownTimer = null;
+
+    const loadingView = document.getElementById('loading-view');
+    const guestView = document.getElementById('guest-view');
+    const welcomeView = document.getElementById('welcome-view');
+
+    const guestNav = document.getElementById('guest-nav');
+    const userNav = document.getElementById('user-nav');
+    const navLogin = document.getElementById('nav-login');
+    const navRegister = document.getElementById('nav-register');
+    const brandLink = document.getElementById('brand-link');
+
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const loginPanel = document.getElementById('login-panel');
+    const registerPanel = document.getElementById('register-panel');
+    const registerStepForm = document.getElementById('register-step-form');
+    const registerStepVerify = document.getElementById('register-step-verify');
+
+    const goToRegisterBtn = document.getElementById('go-to-register');
+    const goToLoginBtn = document.getElementById('go-to-login');
+
+    const alertError = document.getElementById('alert-error');
+    const alertErrorText = document.getElementById('alert-error-text');
+    const alertSuccess = document.getElementById('alert-success');
+    const alertSuccessText = document.getElementById('alert-success-text');
+    const alertPreview = document.getElementById('alert-preview');
+    const previewCodeValue = document.getElementById('preview-code-value');
+
+    const loginForm = document.getElementById('login-form');
+    const loginEmailInput = document.getElementById('login-email');
+    const loginPasswordInput = document.getElementById('login-password');
+    const loginSubmitBtn = document.getElementById('login-submit-btn');
+
+    const registerForm = document.getElementById('register-form');
+    const registerNameInput = document.getElementById('register-name');
+    const registerEmailInput = document.getElementById('register-email');
+    const registerPasswordInput = document.getElementById('register-password');
+    const registerSubmitBtn = document.getElementById('register-submit-btn');
+
+    const verifyForm = document.getElementById('verify-form');
+    const verifyEmailLabel = document.getElementById('verify-email-label');
+    const verifyCodeInput = document.getElementById('verify-code-input');
+    const verifySubmitBtn = document.getElementById('verify-submit-btn');
+    const resendCodeBtn = document.getElementById('resend-code-btn');
+    const changeEmailBtn = document.getElementById('change-email-btn');
+
+    const welcomeNameEl = document.getElementById('welcome-name');
+    const accountNameEl = document.getElementById('account-name');
+    const accountEmailEl = document.getElementById('account-email');
+    const welcomeAlertError = document.getElementById('welcome-alert-error');
+    const welcomeAlertErrorText = document.getElementById('welcome-alert-error-text');
+    const logoutBtn = document.getElementById('logout-btn');
+    const headerLogoutBtn = document.getElementById('header-logout-btn');
+    const openDeleteBtn = document.getElementById('open-delete-btn');
+    const deleteConfirmBox = document.getElementById('delete-confirm-box');
+    const deleteAccountForm = document.getElementById('delete-account-form');
+    const deletePasswordInput = document.getElementById('delete-password');
+    const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+    const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+
+    function getAuthHeaders() {
+      const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      return headers;
+    }
+
+    function clearAlerts() {
+      alertError.hidden = true;
+      alertErrorText.textContent = '';
+      alertSuccess.hidden = true;
+      alertSuccessText.textContent = '';
+      alertPreview.hidden = true;
+      previewCodeValue.textContent = '';
+      clearInvalidInputs();
+    }
+
+    function showError(message) {
+      alertSuccess.hidden = true;
+      alertSuccessText.textContent = '';
+      alertErrorText.textContent = message;
+      alertError.hidden = false;
+    }
+
+    function showSuccess(message) {
+      alertError.hidden = true;
+      alertErrorText.textContent = '';
+      alertSuccessText.textContent = message;
+      alertSuccess.hidden = false;
+    }
+
+    function showPreviewCode(code) {
+      if (code) {
+        previewCodeValue.textContent = code;
+        alertPreview.hidden = false;
+      } else {
+        previewCodeValue.textContent = '';
+        alertPreview.hidden = true;
+      }
+    }
+
+    function clearInvalidInputs() {
+      document.querySelectorAll('.field-input.is-invalid').forEach((el) => {
+        el.classList.remove('is-invalid');
+      });
+    }
+
+    function markInvalid(inputs) {
+      clearInvalidInputs();
+      for (const input of inputs) {
+        if (input) input.classList.add('is-invalid');
+      }
+    }
+
+    function startResendCooldown(seconds = 30) {
+      if (resendCooldownTimer) {
+        clearInterval(resendCooldownTimer);
+      }
+      let remaining = seconds;
+      resendCodeBtn.disabled = true;
+      resendCodeBtn.textContent = `Resend in ${remaining}s`;
+
+      resendCooldownTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(resendCooldownTimer);
+          resendCooldownTimer = null;
+          resendCodeBtn.disabled = false;
+          resendCodeBtn.textContent = 'Resend Code';
+        } else {
+          resendCodeBtn.textContent = `Resend in ${remaining}s`;
+        }
+      }, 1000);
+    }
+
+    function openVerificationStep(email, previewCode) {
+      pendingVerificationEmail = email;
+      verifyEmailLabel.textContent = email;
+      verifyCodeInput.value = '';
+      switchGuestMode('register', true);
+      registerStepForm.hidden = true;
+      registerStepVerify.hidden = false;
+      showPreviewCode(previewCode);
+      startResendCooldown(30);
+      verifyCodeInput.focus();
+    }
+
+    function resetRegisterStep() {
+      registerStepVerify.hidden = true;
+      registerStepForm.hidden = false;
+      showPreviewCode('');
+    }
+
+    function switchGuestMode(mode, preserveAlerts = false) {
+      const isLogin = mode === 'login';
+
+      if (!preserveAlerts) {
+        clearAlerts();
+      }
+
+      if (isLogin) {
+        resetRegisterStep();
+      }
+
+      loginPanel.hidden = !isLogin;
+      registerPanel.hidden = isLogin;
+
+      tabLogin.classList.toggle('is-active', isLogin);
+      tabLogin.setAttribute('aria-selected', String(isLogin));
+      tabRegister.classList.toggle('is-active', !isLogin);
+      tabRegister.setAttribute('aria-selected', String(!isLogin));
+
+      navLogin.classList.toggle('is-active', isLogin);
+      navRegister.classList.toggle('is-active', !isLogin);
+
+      if (window.location.hash !== `#${mode}`) {
+        history.replaceState(null, '', `#${mode}`);
+      }
+    }
+
+    function showGuestView(mode = 'login') {
+      loadingView.hidden = true;
+      welcomeView.hidden = true;
+      guestView.hidden = false;
+      guestNav.hidden = false;
+      userNav.hidden = true;
+      switchGuestMode(mode);
+    }
+
+    function showWelcomeView(user) {
+      loadingView.hidden = true;
+      guestView.hidden = true;
+      welcomeView.hidden = false;
+      guestNav.hidden = true;
+      userNav.hidden = false;
+
+      welcomeAlertError.hidden = true;
+      welcomeAlertErrorText.textContent = '';
+      deleteConfirmBox.hidden = true;
+      deleteAccountForm.reset();
+
+      welcomeNameEl.textContent = user.name;
+      accountNameEl.textContent = user.name;
+      accountEmailEl.textContent = user.email;
+    }
+
+    // Password show/hide toggles
+    document.querySelectorAll('.toggle-password').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-toggle-for');
+        const input = document.getElementById(targetId);
+        if (!input) return;
+
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        btn.textContent = isHidden ? 'Hide' : 'Show';
+        btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      });
+    });
+
+    // Keep verification code input strictly numeric
+    verifyCodeInput.addEventListener('input', () => {
+      verifyCodeInput.value = verifyCodeInput.value.replace(/\D/g, '').slice(0, 6);
+    });
+
+    // Mode navigation handlers
+    tabLogin.addEventListener('click', () => switchGuestMode('login'));
+    tabRegister.addEventListener('click', () => {
+      resetRegisterStep();
+      switchGuestMode('register');
+    });
+    navLogin.addEventListener('click', () => switchGuestMode('login'));
+    navRegister.addEventListener('click', () => {
+      resetRegisterStep();
+      switchGuestMode('register');
+    });
+    goToRegisterBtn.addEventListener('click', () => {
+      resetRegisterStep();
+      switchGuestMode('register');
+    });
+    goToLoginBtn.addEventListener('click', () => switchGuestMode('login'));
+    changeEmailBtn.addEventListener('click', () => {
+      clearAlerts();
+      resetRegisterStep();
+      registerEmailInput.focus();
+    });
+    brandLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (welcomeView.hidden) {
+        switchGuestMode('login');
+      }
+    });
+
+    // Login submission
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlerts();
+
+      const email = loginEmailInput.value.trim();
+      const password = loginPasswordInput.value;
+
+      if (!email || !password) {
+        const missing = [];
+        if (!email) missing.push(loginEmailInput);
+        if (!password) missing.push(loginPasswordInput);
+        markInvalid(missing);
+        showError('Please enter both your email and password.');
+        missing[0]?.focus();
+        return;
+      }
+
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = 'Signing in...';
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ email, password }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          if (response.status === 403 && data.needsVerification) {
+            openVerificationStep(data.email || email, '');
+            showError(data.error);
+            return;
+          }
+          showError(data.error || 'Unable to sign in. Please try again.');
+          if (response.status === 401 && data.error?.toLowerCase().includes('password')) {
+            markInvalid([loginPasswordInput]);
+            loginPasswordInput.focus();
+          } else {
+            markInvalid([loginEmailInput]);
+          }
+          return;
+        }
+
+        if (data.token) {
+          sessionStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+        }
+
+        loginForm.reset();
+        showWelcomeView(data.user);
+      } catch (_err) {
+        showError('Network error. Please make sure the server is running.');
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = 'Sign In';
+      }
+    });
+
+    // Register Step 1: send verification code
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlerts();
+
+      const name = registerNameInput.value.trim();
+      const email = registerEmailInput.value.trim();
+      const password = registerPasswordInput.value;
+
+      if (!name || !email || !password) {
+        const missing = [];
+        if (!name) missing.push(registerNameInput);
+        if (!email) missing.push(registerEmailInput);
+        if (!password) missing.push(registerPasswordInput);
+        markInvalid(missing);
+        showError('Please fill in all fields (name, email, and password).');
+        missing[0]?.focus();
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        markInvalid([registerEmailInput]);
+        showError('Please enter a valid email address.');
+        registerEmailInput.focus();
+        return;
+      }
+
+      if (password.length < 6) {
+        markInvalid([registerPasswordInput]);
+        showError('Password must be at least 6 characters long.');
+        registerPasswordInput.focus();
+        return;
+      }
+
+      registerSubmitBtn.disabled = true;
+      registerSubmitBtn.textContent = 'Sending code...';
+
+      try {
+        const response = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ name, email, password }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showError(data.error || 'Unable to send verification code. Please try again.');
+          if (response.status === 409) {
+            markInvalid([registerEmailInput]);
+            registerEmailInput.focus();
+          }
+          return;
+        }
+
+        showSuccess(data.message || `Verification code sent to ${data.email}.`);
+        openVerificationStep(data.email || email, data.previewCode);
+      } catch (_err) {
+        showError('Network error. Please make sure the server is running.');
+      } finally {
+        registerSubmitBtn.disabled = false;
+        registerSubmitBtn.textContent = 'Send Verification Code';
+      }
+    });
+
+    // Register Step 2: verify 6-digit code
+    verifyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertError.hidden = true;
+      alertSuccess.hidden = true;
+      clearInvalidInputs();
+
+      const code = verifyCodeInput.value.trim();
+      if (!code) {
+        markInvalid([verifyCodeInput]);
+        showError('Please enter the 6-digit verification code.');
+        verifyCodeInput.focus();
+        return;
+      }
+
+      if (!/^\d{6}$/.test(code)) {
+        markInvalid([verifyCodeInput]);
+        showError('Verification code must be 6 digits.');
+        verifyCodeInput.focus();
+        return;
+      }
+
+      verifySubmitBtn.disabled = true;
+      verifySubmitBtn.textContent = 'Verifying...';
+
+      try {
+        const response = await fetch('/api/verify-registration', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ email: pendingVerificationEmail, code }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          markInvalid([verifyCodeInput]);
+          showError(data.error || 'Verification failed. Please try again.');
+          verifyCodeInput.focus();
+          return;
+        }
+
+        if (resendCooldownTimer) {
+          clearInterval(resendCooldownTimer);
+          resendCooldownTimer = null;
+        }
+
+        registerForm.reset();
+        verifyForm.reset();
+        showPreviewCode('');
+        loginEmailInput.value = data.user?.email || pendingVerificationEmail;
+        loginPasswordInput.value = '';
+        pendingVerificationEmail = '';
+        switchGuestMode('login', true);
+        showSuccess(data.message || 'Email verified and account created! Please sign in.');
+        loginPasswordInput.focus();
+      } catch (_err) {
+        showError('Network error. Please make sure the server is running.');
+      } finally {
+        verifySubmitBtn.disabled = false;
+        verifySubmitBtn.textContent = 'Verify & Create Account';
+      }
+    });
+
+    // Resend verification code
+    resendCodeBtn.addEventListener('click', async () => {
+      if (!pendingVerificationEmail) return;
+      alertError.hidden = true;
+      alertSuccess.hidden = true;
+      clearInvalidInputs();
+
+      resendCodeBtn.disabled = true;
+      resendCodeBtn.textContent = 'Sending...';
+
+      try {
+        const response = await fetch('/api/resend-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ email: pendingVerificationEmail }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          resendCodeBtn.disabled = false;
+          resendCodeBtn.textContent = 'Resend Code';
+          showError(data.error || 'Unable to resend verification code.');
+          return;
+        }
+
+        showSuccess(data.message || 'A new verification code has been sent.');
+        showPreviewCode(data.previewCode);
+        startResendCooldown(30);
+        verifyCodeInput.value = '';
+        verifyCodeInput.focus();
+      } catch (_err) {
+        resendCodeBtn.disabled = false;
+        resendCodeBtn.textContent = 'Resend Code';
+        showError('Network error. Please make sure the server is running.');
+      }
+    });
+
+    // Logout handler
+    async function handleLogout() {
+      logoutBtn.disabled = true;
+      headerLogoutBtn.disabled = true;
+
+      try {
+        await fetch('/api/logout', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          credentials: 'same-origin',
+        });
+      } catch (_err) {
+        // Proceed with local cleanup even if network fails
+      } finally {
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        logoutBtn.disabled = false;
+        headerLogoutBtn.disabled = false;
+        showGuestView('login');
+        showSuccess('You have been logged out.');
+      }
+    }
+
+    logoutBtn.addEventListener('click', handleLogout);
+    headerLogoutBtn.addEventListener('click', handleLogout);
+
+    // Delete account flow
+    openDeleteBtn.addEventListener('click', () => {
+      welcomeAlertError.hidden = true;
+      welcomeAlertErrorText.textContent = '';
+      deleteConfirmBox.hidden = false;
+      deletePasswordInput.value = '';
+      deletePasswordInput.classList.remove('is-invalid');
+      deletePasswordInput.focus();
+    });
+
+    cancelDeleteBtn.addEventListener('click', () => {
+      welcomeAlertError.hidden = true;
+      welcomeAlertErrorText.textContent = '';
+      deleteConfirmBox.hidden = true;
+      deleteAccountForm.reset();
+      deletePasswordInput.classList.remove('is-invalid');
+    });
+
+    deleteAccountForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      welcomeAlertError.hidden = true;
+      welcomeAlertErrorText.textContent = '';
+      deletePasswordInput.classList.remove('is-invalid');
+
+      const password = deletePasswordInput.value;
+      if (!password) {
+        deletePasswordInput.classList.add('is-invalid');
+        welcomeAlertErrorText.textContent = 'Please enter your password to confirm account deletion.';
+        welcomeAlertError.hidden = false;
+        deletePasswordInput.focus();
+        return;
+      }
+
+      confirmDeleteBtn.disabled = true;
+      cancelDeleteBtn.disabled = true;
+      confirmDeleteBtn.textContent = 'Deleting...';
+
+      try {
+        const response = await fetch('/api/account', {
+          method: 'DELETE',
+          headers: getAuthHeaders(),
+          credentials: 'same-origin',
+          body: JSON.stringify({ password }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          if (response.status === 401 && data.error?.toLowerCase().includes('session')) {
+            sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+            showGuestView('login');
+            showError(data.error);
+            return;
+          }
+          deletePasswordInput.classList.add('is-invalid');
+          welcomeAlertErrorText.textContent = data.error || 'Unable to delete account.';
+          welcomeAlertError.hidden = false;
+          deletePasswordInput.focus();
+          return;
+        }
+
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+        deleteAccountForm.reset();
+        deleteConfirmBox.hidden = true;
+        showGuestView('login');
+        showSuccess(data.message || 'Your account has been permanently deleted.');
+      } catch (_err) {
+        welcomeAlertErrorText.textContent = 'Network error. Please make sure the server is running.';
+        welcomeAlertError.hidden = false;
+      } finally {
+        confirmDeleteBtn.disabled = false;
+        cancelDeleteBtn.disabled = false;
+        confirmDeleteBtn.textContent = 'Confirm Delete';
+      }
+    });
+
+    // Check existing session on initial load
+    async function init() {
+      const initialMode = window.location.hash === '#register' ? 'register' : 'login';
+
+      try {
+        const response = await fetch('/api/me', {
+          headers: getAuthHeaders(),
+          credentials: 'same-origin',
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.user) {
+            showWelcomeView(data.user);
+            return;
+          }
+        }
+      } catch (_err) {
+        // Not authenticated or server unreachable
+      }
+
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      showGuestView(initialMode);
+    }
+
+    init();
+  </script>
+</body>
+</html>
